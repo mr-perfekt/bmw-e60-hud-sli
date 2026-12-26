@@ -1,0 +1,55 @@
+name: The plugin does not work
+description: No sign, a wrong limit, or trouble with the install stick
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For now only the HmiMain build `B1107-501-1121A` works; on any other build the plugin does nothing.
+
+        **This page is public. Attach only `LIMLOG.TXT` and `LIMPLUGIN.TXT`.** Never attach `LIMBACKUP`: it holds your car's data, the VIN among it, and BMW's software.
+  - type: input
+    id: car
+    attributes:
+      label: Car
+      description: Model and year.
+      placeholder: E61 530d, 2009
+    validations:
+      required: true
+  - type: input
+    id: build
+    attributes:
+      label: CIC build (HmiMain)
+      description: Leave it empty if you do not know it.
+      placeholder: B1107-501-1121A
+  - type: dropdown
+    id: remote_hmi
+    attributes:
+      label: Is REMOTE_HMI coded active in the CIC?
+      description: "`LIMLOG.TXT` shows `fREMOTE_HMI vAKTIV` when it is. Without it the CIC loads no plugins."
+      options:
+        - "Yes"
+        - "No"
+        - I do not know
+    validations:
+      required: true
+  - type: checkboxes
+    id: menu
+    attributes:
+      label: Settings > Head-up display > Info displayed
+      options:
+        - label: Navigation is ticked
+        - label: M View is not ticked
+        - label: Speed limit information is ticked, or not in the menu
+        - label: No route was on in BMW's navigation
+  - type: textarea
+    id: screen
+    attributes:
+      label: What do you see?
+      description: What the head-up display shows and what you expected. A photo helps; mind number plates.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: LIMLOG.TXT and LIMPLUGIN.TXT
+      description: Put the install stick in once more after the problem, then drag both files from it into this field.
