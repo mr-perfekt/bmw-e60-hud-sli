@@ -18,7 +18,7 @@
 #include "navigation.h"
 #include "settings.h"
 
-#define PLUGIN_VERSION "1.0"
+#define PLUGIN_VERSION "1.1"
 
 using limit::Areas;
 using limit::LOG_DIR;

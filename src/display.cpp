@@ -1,5 +1,6 @@
 #include "display.h"
 
+#include <dlfcn.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -10,6 +11,7 @@
 namespace {
 
 using limit::Code;
+using limit::log_line;
 
 // Functions of HmiMain.
 const Code TERMINAL = {0x08CE68F8, 0x3A, 0xF3DDADC0};           // void *(int): the terminal's service object
@@ -82,11 +84,13 @@ typedef int (*MessageSend)(void *function, void *message);
 typedef void (*MessageDone)(void *message);
 typedef int (*GatewayOpen)(void *channel);
 typedef int (*GatewayWrite)(void *channel, const void *bytes, unsigned length);
-typedef int (*UnknownAnswer)(void *self, unsigned function);
 typedef int (*ToGateway)(void *self, unsigned own, unsigned device, unsigned block, unsigned instance,
                          unsigned function, unsigned operation, unsigned length, const unsigned char *data);
 
 volatile unsigned refused_count, refused_last;
+
+// What was in HmiMain's method tables before: its own functions, or another plugin's.
+volatile unsigned long next_answer, next_gateway;
 
 bool is_ours(unsigned function)
 {
@@ -94,31 +98,55 @@ bool is_ours(unsigned function)
            function == SET_LINE_WIDTH || function == ADD_POLYGON || function == ADD_CIRCLE || function == CLEAR;
 }
 
+// HmiMain's own function, or one that another plugin has put in its place.
+bool can_follow(unsigned long there, unsigned long own)
+{
+    Dl_info library;
+
+    if (there == own) {
+        return true;
+    }
+
+    if (!there || !dladdr((void *)there, &library) || !library.dli_fname) {
+        return false;
+    }
+
+    char text[160];
+    snprintf(text, sizeof text, "display: shared with another plugin, %08lX in %s", there, library.dli_fname);
+    log_line(text);
+    return true;
+}
+
 }
 
 // HmiMain does not know the answers to drawing commands and would make an
-// error of each.
-extern "C" int limit_answer(void *self, unsigned function, const unsigned char *message)
+// error of each. Returns 0 for those, for all others the function to go on to.
+extern "C" unsigned long limit_answer(void *, unsigned function, const unsigned char *message)
 {
-    if (message && *(const unsigned short *)(message + 6) == function && is_ours(function)) {
-        unsigned operation = message[8];
-
-        if (operation != 0x0C && operation != 0x0D) {
-            refused_count = refused_count + 1;
-            refused_last = function;
-        }
-
-        return 1;
+    if (!message || *(const unsigned short *)(message + 6) != function || !is_ours(function)) {
+        return next_answer;
     }
 
-    return ((UnknownAnswer)UNKNOWN_ANSWER)(self, function);
+    unsigned operation = message[8];
+
+    if (operation != 0x0C && operation != 0x0D) {
+        refused_count = refused_count + 1;
+        refused_last = function;
+    }
+
+    return 0;
 }
 
-// The caller keeps the message in r11: hand it on as the third argument.
+// The caller keeps the message in r11: hand it on as the third argument, and
+// leave it in r11 for the next function, which may be another plugin's.
 extern "C" int limit_unknown_answer(void *, unsigned);
 __asm__(".text\n\t.align 2\n\t.globl limit_unknown_answer\n\t.type limit_unknown_answer,@function\n"
-        "limit_unknown_answer:\n\tmov.l 1f,r0\n\tbraf r0\n\tmov r11,r6\n\tnop\n"
-        "1:\t.long limit_answer-limit_unknown_answer-6\n");
+        "limit_unknown_answer:\n\tmov.l r4,@-r15\n\tmov.l r5,@-r15\n\tsts.l pr,@-r15\n"
+        "\tmov.l 1f,r0\n\tbsrf r0\n\tmov r11,r6\n"
+        "2:\tlds.l @r15+,pr\n\tmov.l @r15+,r5\n\tmov.l @r15+,r4\n"
+        "\ttst r0,r0\n\tbt 3f\n\tjmp @r0\n\tnop\n"
+        "3:\trts\n\tmov #1,r0\n"
+        "\t.align 2\n1:\t.long limit_answer-2b\n");
 
 // Every MOST message of HmiMain passes here. In a drawing command the
 // gateway's own header would lose the area, so those get another one
@@ -127,7 +155,7 @@ extern "C" int limit_to_gateway(void *self, unsigned own, unsigned device, unsig
                                 unsigned function, unsigned operation, unsigned length, const unsigned char *data)
 {
     if ((block & 0xFF) != TERMINAL_BLOCK || operation != START_WITH_RESULT || !is_ours(function & 0xFFFF)) {
-        return ((ToGateway)TO_GATEWAY.address)(self, own, device, block, instance, function, operation, length, data);
+        return ((ToGateway)next_gateway)(self, own, device, block, instance, function, operation, length, data);
     }
 
     unsigned char message[GATEWAY_SIZE];
@@ -165,13 +193,15 @@ bool Display::install()
     volatile unsigned long *answer = (volatile unsigned long *)TERMINAL_TABLE + SLOT_UNKNOWN_ANSWER;
     volatile unsigned long *gateway = (volatile unsigned long *)PLATFORM_TABLE + SLOT_TO_GATEWAY;
 
-    if (*answer != UNKNOWN_ANSWER || *gateway != TO_GATEWAY.address) {
+    if (!can_follow(*answer, UNKNOWN_ANSWER) || !can_follow(*gateway, TO_GATEWAY.address)) {
         char text[100];
         snprintf(text, sizeof text, "method tables not as expected: %08lX %08lX", *answer, *gateway);
         log_line(text);
         return false;
     }
 
+    next_answer = *answer;
+    next_gateway = *gateway;
     *answer = (unsigned long)&limit_unknown_answer;
     *gateway = (unsigned long)&limit_to_gateway;
     failed_ = false;
