@@ -64,19 +64,32 @@ The sign appears about a minute after the CIC has started.
 - **BMW's route guidance goes first.** Its arrows use the same part of the
   display, so while a route is on there is no sign. It comes back when the
   guidance ends.
-- Not tried beside another plugin that draws on the display, such as one for
-  CarPlay's turn arrows: both would draw into the same place.
+- A plugin that draws into the same place, such as one for CarPlay's turn
+  arrows, would share it with the sign; not tried.
 - The limit is as good and as old as the map. Roadworks, variable signs and
   limits by time or weather are not in it.
 - Limits are in km/h. The map keeps them in steps of 5; mph was not looked at.
 - It does not warn when you drive faster.
 
+## Beside other plugins
+
+Since 1.1 the sign gets along with other plugins that use the display, such as
+bmw-e60-hud-info, which shows the titles of the music there.
+
+For authors of other plugins: all that goes to the display and all answers it
+gives pass two entries of HmiMain's method tables, slot 18 of the table at
+`09228D8C` and slot 11 of the one at `09226F04` (B1107-501-1121A). This plugin
+puts its own functions there, keeps what it found, and calls that for
+everything that is not its own; the message that slot 11 gets in `r11` stays
+there. A plugin that does the same can be loaded before or after it. One that
+insists on finding HmiMain's own functions there has to be loaded first.
+
 ## Status
 
 - On the author's car, an E63, the sign was right on a drive on 2026-12-26 with
-  a version that also had other functions (0.12). 1.0 is that sign alone;
-  it and its stick were tried in emulators of the CIC and of the display, not
-  in a car yet.
+  a version that also had other functions (0.12). 1.0 is that sign alone,
+  1.1 makes room for other plugins; both were tried in emulators of the CIC
+  and of the display, not in a car yet.
 - Before it touches HmiMain, the plugin compares the code it uses with
   known checksums; if one differs, it does nothing. The navigation's memory is
   only read.
@@ -89,7 +102,7 @@ The sign appears about a minute after the CIC has started.
 
 1. Code the CIC, see above.
 2. Take a FAT32 stick (the CIC does not read exFAT) with at least 200 MB free.
-   Unpack `bmw-e60-hud-sli-1.0-install.zip` from the releases into its
+   Unpack `bmw-e60-hud-sli-1.1-install.zip` from the releases into its
    root: `copie_scr.sh` and the folder `LIM` lie at the top.
 3. Start the car's electronics and wait until the CIC is fully up, then put the
    stick in. The first time it copies the flash before anything else, which
@@ -99,7 +112,7 @@ The sign appears about a minute after the CIC has started.
    stick: `fREMOTE_HMI vAKTIV` says that the coding is right.
 
 To remove the plugin, do the same with
-`bmw-e60-hud-sli-1.0-remove.zip`. Its `NOLIMIT.TXT` always wins: delete
+`bmw-e60-hud-sli-1.1-remove.zip`. Its `NOLIMIT.TXT` always wins: delete
 that file from the stick before you install again.
 
 `LIMBACKUP/fs0.img` on the stick is a copy of the whole flash, `/dev/fs0`
