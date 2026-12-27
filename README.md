@@ -65,7 +65,9 @@ The sign appears about a minute after the CIC has started.
   display, so while a route is on there is no sign. It comes back when the
   guidance ends.
 - A plugin that draws into the same place, such as one for CarPlay's turn
-  arrows, would share it with the sign; not tried.
+  arrows, would share it with the sign; not tried. If it wants HmiMain's own
+  functions in place, it has to be loaded before the sign, see
+  [below](#beside-other-plugins).
 - The limit is as good and as old as the map. Roadworks, variable signs and
   limits by time or weather are not in it.
 - Limits are in km/h. The map keeps them in steps of 5; mph was not looked at.
@@ -74,7 +76,8 @@ The sign appears about a minute after the CIC has started.
 ## Beside other plugins
 
 Since 1.1 the sign gets along with other plugins that use the display, such as
-bmw-e60-hud-info, which shows the titles of the music there.
+[bmw-e60-hud-info](https://github.com/mr-perfekt/bmw-e60-hud-info), which shows
+the titles of the music there.
 
 For authors of other plugins: all that goes to the display and all answers it
 gives pass two entries of HmiMain's method tables, slot 18 of the table at
@@ -86,10 +89,12 @@ insists on finding HmiMain's own functions there has to be loaded first.
 
 ## Status
 
+A pre-release: this build has not been in a car yet.
+
 - On the author's car, an E63, the sign was right on a drive on 2026-12-26 with
   a version that also had other functions (0.12). 1.0 is that sign alone,
   1.1 makes room for other plugins; both were tried in emulators of the CIC
-  and of the display, not in a car yet.
+  and of the display.
 - Before it touches HmiMain, the plugin compares the code it uses with
   known checksums; if one differs, it does nothing. The navigation's memory is
   only read.
