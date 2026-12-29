@@ -89,12 +89,13 @@ insists on finding HmiMain's own functions there has to be loaded first.
 
 ## Status
 
-A pre-release: this build has not been in a car yet.
+In use in the author's car, an E63, since 2026-12-29.
 
-- On the author's car, an E63, the sign was right on a drive on 2026-12-26 with
-  a version that also had other functions (0.12). 1.0 is that sign alone,
-  1.1 makes room for other plugins; both were tried in emulators of the CIC
-  and of the display.
+- The sign was right on a drive there on 2026-12-26 with a version that also had
+  other functions (0.12). 1.0 is that sign alone, 1.1 makes room for other
+  plugins. 1.1 works there side by side with
+  [bmw-e60-hud-info](https://github.com/mr-perfekt/bmw-e60-hud-info) 1.0, so far
+  tried with the car standing.
 - Before it touches HmiMain, the plugin compares the code it uses with
   known checksums; if one differs, it does nothing. The navigation's memory is
   only read.
